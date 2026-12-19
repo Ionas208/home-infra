@@ -62,8 +62,8 @@ Expected VMs:
 
 | Name | Role | vCPU | RAM | Disk | Address | OS |
 |---|---|---|---|---|---|---|
-| `talos-cp-1` | control plane + workloads | 6 | 10 GB | 100 GB | `192.168.178.239` | Talos v1.14.4 |
-| `agent` | opencode agent | 2 | 2 GB | 20 GB | `192.168.178.250` | Debian 13 |
+| `talos-cp-1` | control plane + workloads | 6 | 9 GB | 100 GB | `192.168.178.239` | Talos v1.14.4 |
+| `agent` | opencode agent | 2 | 3 GB | 20 GB | `192.168.178.250` | Debian 13 |
 
 On a fresh state, `tofu plan` shows the Debian image download, the agent VM
 create, and the Talos VM create. If it shows the retired three-node cluster, the
@@ -84,15 +84,16 @@ Proxmox cloud-init.
 
 On the running host, `tofu plan` should show:
 
-- an in-place update of `talos-cp-1` memory from 14336 MiB to 10240 MiB
-- the Debian cloud image download to `local`
-- one new VM, `agent` (VM 102)
+- an in-place update of `talos-cp-1` memory to 9216 MiB (9 GiB)
+- an in-place update of `agent` memory to 3072 MiB (3 GiB), if it already exists
+- the Debian cloud image download to `local` and `agent` VM create on first run
 
 Run `tofu apply` in a maintenance window, then reboot `talos-cp-1` so the guest
-actually shrinks to 10 GiB (`qm reboot 101` on the Proxmox host or the reboot
+actually shrinks to 9 GiB (`qm reboot 101` on the Proxmox host or the reboot
 button in the UI). If Proxmox rejects the live memory reduction, shut the VM
 down first with `qm shutdown 101` and apply again; OpenTofu starts it back up
-with the new memory size. The agent VM does not depend on Talos being up.
+with the new memory size. Reboot `agent` too if its guest memory does not grow
+to 3 GiB on its own. The agent VM does not depend on Talos being up.
 
 ### Agent VM setup
 

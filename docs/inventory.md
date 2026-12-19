@@ -62,8 +62,8 @@ uses `.250`, above the pool and below the QNAP at `.254`.
 
 | Name | Role | vCPU | RAM | Disk | Address | OS |
 |---|---|---|---|---|---|---|
-| `talos-cp-1` | control plane + workloads | 6 | 10 GB | 100 GB | `192.168.178.239` | Talos v1.14.4 |
-| `agent` | opencode agent | 2 | 2 GB | 20 GB | `192.168.178.250` | Debian 13 |
+| `talos-cp-1` | control plane + workloads | 6 | 9 GB | 100 GB | `192.168.178.239` | Talos v1.14.4 |
+| `agent` | opencode agent | 2 | 3 GB | 20 GB | `192.168.178.250` | Debian 13 |
 | `talos-worker-1` | optional future worker | 2 | 6 GB | 40 GB | `192.168.178.241` | Talos v1.14.4 |
 | `talos-worker-2` | optional future worker | 2 | 6 GB | 40 GB | `192.168.178.242` | Talos v1.14.4 |
 
@@ -73,7 +73,7 @@ StorageClass; `talos/generate.sh` pins the matching installer image, and
 [`proxmox-host.md`](proxmox-host.md) §4 records the schematic ID and ISO name.
 
 The agent runs Debian 13 "trixie" genericcloud (pinned build
-`20261217-2695`), with 2 GiB RAM and half the default CPU weight so Talos/etcd
+`20261217-2695`), with 3 GiB RAM and half the default CPU weight so Talos/etcd
 win CPU contention. Its 20 GiB disk is thin-provisioned; the Talos VM keeps its
 100 GiB disk. The agent is separate from Kubernetes so it can still operate on
 the cluster during an app-level incident.

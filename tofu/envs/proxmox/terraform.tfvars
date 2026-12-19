@@ -24,9 +24,9 @@ vms = {
     # Outside the MetalLB pool (.243-.248); .240-.242 stay reserved for the
     # retired host's VMs.
     ip        = "192.168.178.239"
-    cores     = 6     # i5-9400T has 6 threads; the control plane gets all of them.
-    memory    = 10240 # 10 GiB guest; frees 4 GiB for the agent VM and host.
-    disk_size = 100   # GiB on the 256 GB SSD.
+    cores     = 6    # i5-9400T has 6 threads; the control plane gets all of them.
+    memory    = 9216 # 9 GiB guest; 3 GiB for the agent VM plus host headroom.
+    disk_size = 100  # GiB on the 256 GB SSD.
     role      = "controlplane"
   }
 }
@@ -48,7 +48,7 @@ agent = {
   gateway      = "192.168.178.1"
   dns_servers  = ["192.168.178.1"]
   cores        = 2
-  memory       = 2048 # 2 GiB
+  memory       = 3072 # 3 GiB
   cpu_units    = 512  # half the default weight; Talos/etcd take priority
   disk_size    = 20   # GiB; 100 + 20 of 140.9 GiB local-lvm
   ssh_username = "debian"
