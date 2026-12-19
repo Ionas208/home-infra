@@ -1,8 +1,9 @@
 # Bootstrap
 
-> Status: single-node runbook. One Proxmox host, one Talos VM. The host setup is
-> covered in [`proxmox-host.md`](proxmox-host.md); this document starts after the
-> API token and Talos ISO exist.
+> Status: single-node runbook. One Proxmox host, one Talos VM, and one Debian
+> VM for the opencode agent. The host setup is covered in
+> [`proxmox-host.md`](proxmox-host.md); this document starts after the API
+> token and Talos ISO exist.
 
 End-to-end day-0 sequence. This repository creates the host and the Talos cluster;
 Argo CD then reconciles `home-gitops`.
@@ -10,8 +11,9 @@ Argo CD then reconciles `home-gitops`.
 ## 0. Prerequisites
 
 - Proxmox VE 9.2.2 installed and running; see [`proxmox-host.md`](proxmox-host.md)
-- `tofu@pve!tofu` API token with the `TofuProvisioner` role, exported as
-  `PROXMOX_VE_API_TOKEN`
+- `tofu@pve!tofu` API token with the `TofuProvisioner` role (including
+  `Datastore.AllocateTemplate` and `Sys.Modify` for cloud image downloads),
+  exported as `PROXMOX_VE_API_TOKEN`
 - Talos Image Factory ISO present in Proxmox `local` ISO storage
   (`talos-v1.14.4-nfs-amd64.iso`; see [`proxmox-host.md`](proxmox-host.md) §4)
 - QNAP at `192.168.178.254` with the `k8s` and `k8s-backups` NFS exports (see
@@ -28,8 +30,9 @@ The host is already installed: Proxmox VE 9.2.2, node `proxmox`, FQDN
 `proxmox.fujitsu`, NIC `nic0`, bridge `vmbr0`, IP `192.168.178.249`. Follow
 [`proxmox-host.md`](proxmox-host.md) for the remaining host work:
 
-1. Storage is confirmed: `local-lvm` LVM-thin (140.9 GiB, 0 used) and `local`
-   directory (~60 GiB free).
+1. Storage is confirmed: `local-lvm` LVM-thin (140.9 GiB) and `local`
+   directory (~60 GiB free). Enable `import` content on `local` for cloud
+   images: `pvesm set local --content iso,vztmpl,backup,import`.
 2. Switch to the no-subscription repository and run a full upgrade.
 3. Download the Talos ISO on the host with `curl`; see
    [`proxmox-host.md`](proxmox-host.md) section 4.
@@ -38,8 +41,11 @@ The host is already installed: Proxmox VE 9.2.2, node `proxmox`, FQDN
    ```bash
    export PROXMOX_VE_API_TOKEN='tofu@pve!tofu=<secret>'
    ```
+   Existing hosts: update the role in place with the command in
+   [`proxmox-host.md`](proxmox-host.md) §5 so it has
+   `Datastore.AllocateTemplate`, `Sys.Modify`, and `VM.Config.Cloudinit`.
 
-## 2. Talos VM with OpenTofu
+## 2. VMs with OpenTofu
 
 ```bash
 cd tofu/envs/proxmox
@@ -48,19 +54,20 @@ tofu plan
 tofu apply
 ```
 
-`terraform.tfvars` is committed and holds the VM inventory. The single-node
-layout provisions exactly one VM, which runs the control plane and all
-workloads.
+`terraform.tfvars` is committed and holds the VM inventory. Layout: one Talos
+VM running the control plane and all workloads, plus one independent Debian VM
+for the opencode agent.
 
-Expected VM:
+Expected VMs:
 
-| Name | Role | vCPU | RAM | Disk |
-|---|---|---|---|---|
-| `talos-cp-1` | control plane + workloads | 6 | 14 GB | 100 GB |
+| Name | Role | vCPU | RAM | Disk | Address | OS |
+|---|---|---|---|---|---|---|
+| `talos-cp-1` | control plane + workloads | 6 | 10 GB | 100 GB | `192.168.178.239` | Talos v1.14.4 |
+| `agent` | opencode agent | 2 | 2 GB | 20 GB | `192.168.178.250` | Debian 13 |
 
-On a fresh state, `tofu plan` shows one create. If it shows the retired
-three-node cluster, the local state still belongs to the old host. Archive it
-first:
+On a fresh state, `tofu plan` shows the Debian image download, the agent VM
+create, and the Talos VM create. If it shows the retired three-node cluster, the
+local state still belongs to the old host. Archive it first:
 
 ```bash
 cd tofu/envs/proxmox
@@ -68,8 +75,75 @@ mkdir -p state-archive
 mv terraform.tfstate terraform.tfstate.backup state-archive/ 2>/dev/null || true
 ```
 
-The VM boots the Talos ISO. OpenTofu only creates the shell; Talos configuration
-is applied with `talosctl`.
+The Talos VM boots the Talos ISO. OpenTofu only creates its shell; Talos
+configuration is applied with `talosctl`. The agent VM imports the pinned
+Debian 13 genericcloud image and gets its user, SSH key, IP, and gateway from
+Proxmox cloud-init.
+
+### Existing host: add the agent and trim Talos RAM
+
+On the running host, `tofu plan` should show:
+
+- an in-place update of `talos-cp-1` memory from 14336 MiB to 10240 MiB
+- the Debian cloud image download to `local`
+- one new VM, `agent` (VM 102)
+
+Run `tofu apply` in a maintenance window, then reboot `talos-cp-1` so the guest
+actually shrinks to 10 GiB (`qm reboot 101` on the Proxmox host or the reboot
+button in the UI). If Proxmox rejects the live memory reduction, shut the VM
+down first with `qm shutdown 101` and apply again; OpenTofu starts it back up
+with the new memory size. The agent VM does not depend on Talos being up.
+
+### Agent VM setup
+
+The Debian genericcloud image uses cloud-init. After first boot:
+
+```bash
+ssh debian@192.168.178.250
+```
+
+Install the tools the agent needs. Pin kubectl to the cluster minor version
+(currently v1.37):
+
+```bash
+sudo apt-get update
+sudo apt-get install -y ca-certificates curl git jq qemu-guest-agent gnupg
+sudo install -d -m 0755 /etc/apt/keyrings
+
+curl -fsSL https://pkgs.k8s.io/core:/stable:/v1.37/deb/Release.key \
+  | sudo gpg --dearmor -o /etc/apt/keyrings/kubernetes-apt-keyring.gpg
+echo 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.37/deb/ /' \
+  | sudo tee /etc/apt/sources.list.d/kubernetes.list
+sudo apt-get update
+sudo apt-get install -y kubectl
+
+curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+curl -fsSL https://opencode.ai/install | bash
+```
+
+Add talosctl or other tools as needed. Copy the kubeconfig to the VM out of
+band:
+
+```bash
+ssh debian@192.168.178.250 'mkdir -p ~/.kube && chmod 700 ~/.kube'
+scp ~/.kube/config debian@192.168.178.250:~/.kube/config
+ssh debian@192.168.178.250 'chmod 600 ~/.kube/config && kubectl get nodes'
+```
+
+The kubeconfig is a credential and must never enter Git, Terraform, or
+cloud-init. It points directly at `192.168.178.239:6443`, so the agent can
+reach the Kubernetes API without depending on Argo CD or in-cluster services.
+Auth for opencode is separate; run `opencode` interactively on the VM to log in
+or configure a provider.
+
+If `qemu-guest-agent` was not already running after installing the package,
+start it and make sure it comes back on boot:
+
+```bash
+sudo systemctl start qemu-guest-agent
+sudo ln -sf /usr/lib/systemd/system/qemu-guest-agent.service \
+  /etc/systemd/system/multi-user.target.wants/qemu-guest-agent.service
+```
 
 ## 3. Talos configuration
 
@@ -224,8 +298,8 @@ Host-side backups run from Proxmox to `qnap-backups`
 
 Done:
 
-- nightly `vzdump` of VM 101 at `03:00`, snapshot mode, zstd, 7 daily / 4 weekly /
-  2 monthly
+- nightly `vzdump` of all VMs (101 `talos-cp-1`, 102 `agent`) at `04:00`,
+  snapshot mode, zstd, 2 daily / 1 monthly
 - etcd snapshot at `02:30`, newest 30 kept
 
 Remaining:

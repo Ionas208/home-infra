@@ -45,3 +45,37 @@ variable "vms" {
     error_message = "Each VM role must be either controlplane or worker."
   }
 }
+
+variable "debian_cloud_image" {
+  description = "Pinned Debian genericcloud image used by the agent VM."
+
+  type = object({
+    datastore_id       = string
+    url                = string
+    file_name          = string
+    checksum           = string
+    checksum_algorithm = string
+  })
+}
+
+variable "agent" {
+  description = "Standalone Debian VM used to run the opencode agent."
+
+  type = object({
+    vm_id           = number
+    ip              = string
+    gateway         = string
+    dns_servers     = list(string)
+    cores           = number
+    memory          = number
+    cpu_units       = number
+    disk_size       = number
+    ssh_username    = string
+    ssh_public_keys = list(string)
+  })
+
+  validation {
+    condition     = length(var.agent.ssh_public_keys) > 0
+    error_message = "agent.ssh_public_keys must contain at least one public key."
+  }
+}

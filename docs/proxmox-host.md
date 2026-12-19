@@ -20,6 +20,7 @@
 | ISO datastore        | `local`, ~60 GiB free                              |
 | Backup storage       | `qnap-backups` → `192.168.178.254:/k8s-backups`    |
 | Talos VM             | VM 101, `talos-cp-1`, `192.168.178.239`            |
+| Agent VM             | VM 102, `agent`, `192.168.178.250`, Debian 13      |
 
 ## 1. Install
 
@@ -80,13 +81,15 @@ The installer created the following layout:
 | `local`     | dir      | 67.6 GiB  | 4.1 GiB | 60.0 GiB  |
 | `pve-root`  | LVM      | 68 GiB    | 4.2 GiB | 60 GiB    |
 
-`local-lvm` holds the Talos VM disk. The 100 GiB VM disk is thin-provisioned and
-leaves about 40.9 GiB of thin-pool headroom for snapshots.
+`local-lvm` holds the Talos disk (100 GiB) and agent disk (20 GiB). Both are
+thin-provisioned and leave about 20.9 GiB (~15%) of thin-pool headroom for
+snapshots.
 
-`local` holds ISOs and templates. Enable its content types:
+`local` holds ISOs, templates, and imported cloud images. Enable its content
+types, including `import` for the agent's Debian genericcloud image:
 
 ```bash
-pvesm set local --content iso,vztmpl,backup
+pvesm set local --content iso,vztmpl,backup,import
 pvesm status
 ```
 
@@ -159,7 +162,9 @@ kubectl uncordon talos-cp-1    # only if unschedulable is still listed
 Create the dedicated role, user, token, and ACLs used by OpenTofu.
 
 ```bash
-pveum role add TofuProvisioner -privs "VM.Allocate,VM.Audit,VM.Config.CPU,VM.Config.Memory,VM.Config.Disk,VM.Config.Network,VM.Config.Options,VM.Config.HWType,VM.Config.CDROM,VM.PowerMgmt,Datastore.AllocateSpace,Datastore.Audit,SDN.Use,Sys.Audit"
+PRIVS="VM.Allocate,VM.Audit,VM.Config.CPU,VM.Config.Memory,VM.Config.Disk,VM.Config.Network,VM.Config.Options,VM.Config.HWType,VM.Config.CDROM,VM.Config.Cloudinit,VM.PowerMgmt,Datastore.AllocateSpace,Datastore.AllocateTemplate,Datastore.Audit,SDN.Use,Sys.Audit,Sys.Modify"
+
+pveum role add TofuProvisioner --privs "$PRIVS"
 
 pveum user add tofu@pve --comment "OpenTofu automation"
 
@@ -167,6 +172,14 @@ pveum user token add tofu@pve tofu --privsep 1
 
 pveum acl modify / --users tofu@pve --roles TofuProvisioner --propagate 1
 pveum acl modify / --tokens 'tofu@pve!tofu' --roles TofuProvisioner --propagate 1
+```
+
+`Datastore.AllocateTemplate` and `Sys.Modify` are needed to download the
+Debian cloud image through the Proxmox API. On the existing host, update the
+role in place without recreating the user or token:
+
+```bash
+pveum role modify TofuProvisioner --privs "$PRIVS"
 ```
 
 The token value is printed once. Bitwarden Secrets Manager stores only the
@@ -267,17 +280,17 @@ The scheduled job lives under **Datacenter → Backup**:
 | Setting | Value |
 |---------|-------|
 | Node | `proxmox` |
-| VM | 101 (`talos-cp-1`) |
-| Schedule | daily `03:00` |
+| VM | all (`101` `talos-cp-1`, `102` `agent`) |
+| Schedule | daily `04:00` |
 | Mode | snapshot |
 | Compression | zstd |
-| Retention | keep-daily 7, keep-weekly 4, keep-monthly 2 |
+| Retention | keep-daily 2, keep-monthly 1 |
 
 Snapshot mode backs up an LVM-thin snapshot, so the VM keeps running. Manual
 test, which also reports the real backup size:
 
 ```bash
-vzdump 101 --storage qnap-backups --mode snapshot --compress zstd
+vzdump 101 102 --storage qnap-backups --mode snapshot --compress zstd
 ls -lh /mnt/pve/qnap-backups/dump/
 ```
 

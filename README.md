@@ -12,6 +12,7 @@ kubeconfigs, API tokens, private keys, or unencrypted Ansible secrets.
 
 - one Proxmox VE 9.2.2 host (i5-9400T, 16 GB RAM, 256 GB SSD) at `192.168.178.249`, FQDN `proxmox.fujitsu`
 - `talos-cp-1` (VM 101), managed by OpenTofu, runs the control plane and all workloads
+- `agent` (VM 102), Debian 13 genericcloud, independent opencode agent VM at `192.168.178.250`
 - Talos v1.14.4, Kubernetes v1.37.1
 - single-member etcd; the control plane is untainted and schedulable
 - the old three-node host is retired but kept intact and can be powered on later
@@ -28,7 +29,7 @@ kubeconfigs, API tokens, private keys, or unencrypted Ansible secrets.
 ## Structure
 
 ```text
-tofu/          Proxmox VM provisioning (envs/proxmox + modules/proxmox-vm)
+tofu/          Proxmox VM provisioning (envs/proxmox + Talos and cloud-init VM modules)
 talos/         machine config patches and the generator script
 bootstrap/     day-0 scripts
 ansible/       Proxmox host configuration (planned)
@@ -38,6 +39,7 @@ ansible/       Proxmox host configuration (planned)
 
 - Proxmox VE 9.2.2 on the power-efficient i5-9400T host
 - one Talos VM: the control plane, with scheduling enabled
+- one Debian VM for the opencode agent, independent of the Kubernetes cluster
 - Argo CD bootstrap from `home-gitops`
 
 A single VM keeps the whole 16 GB box usable for workloads and avoids an etcd

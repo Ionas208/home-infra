@@ -9,7 +9,7 @@
 | CPU | Intel Core i5-9400T, 6C/6T, 35 W |
 | RAM | 16 GB |
 | OS disk | 256 GB NVMe SSD (`nvme0n1`, 238.5 GiB) |
-| VM storage | `local-lvm` LVM-thin, 140.9 GiB, 0 used |
+| VM storage | `local-lvm` LVM-thin, 140.9 GiB; ~120 GiB provisioned |
 | ISO storage | `local` directory on `pve-root`, ~60 GiB free |
 | GPU | integrated (console only) |
 | Bulk storage | QNAP over NFS (`k8s`, `k8s-backups`) |
@@ -52,27 +52,37 @@ Do not run both hosts on `.249` at the same time.
 
 Keep the TS-433 as a pure NAS. Do not run Container Station or VMs on it.
 
-## Talos VMs
+## VMs
 
-The single-node layout provisions exactly one VM. The worker rows are not
-provisioned; `.240` is reserved for the retired host's control plane and
-`.241`/`.242` for its workers. The new control plane uses `.239`, below the
-MetalLB pool (`.243`-`.248`).
+The single-node layout provisions one Talos VM and one independent Debian VM
+for the opencode agent. The worker rows are not provisioned; `.240` is reserved
+for the retired host's control plane and `.241`/`.242` for its workers. The new
+control plane uses `.239`, below the MetalLB pool (`.243`-`.248`); the agent
+uses `.250`, above the pool and below the QNAP at `.254`.
 
-| Name | Role | vCPU | RAM | Disk | Address |
-|---|---|---|---|---|---|
-| `talos-cp-1` | control plane + workloads | 6 | 14 GB | 100 GB | `192.168.178.239` |
-| `talos-worker-1` | optional future worker | 2 | 6 GB | 40 GB | `192.168.178.241` |
-| `talos-worker-2` | optional future worker | 2 | 6 GB | 40 GB | `192.168.178.242` |
+| Name | Role | vCPU | RAM | Disk | Address | OS |
+|---|---|---|---|---|---|---|
+| `talos-cp-1` | control plane + workloads | 6 | 10 GB | 100 GB | `192.168.178.239` | Talos v1.14.4 |
+| `agent` | opencode agent | 2 | 2 GB | 20 GB | `192.168.178.250` | Debian 13 |
+| `talos-worker-1` | optional future worker | 2 | 6 GB | 40 GB | `192.168.178.241` | Talos v1.14.4 |
+| `talos-worker-2` | optional future worker | 2 | 6 GB | 40 GB | `192.168.178.242` | Talos v1.14.4 |
 
-The nodes boot an Image Factory build, not the upstream release ISO. The
+The Talos nodes boot an Image Factory build, not the upstream release ISO. The
 schematic in `talos/schematic.yaml` adds `siderolabs/nfs-utils` for the NFS
 StorageClass; `talos/generate.sh` pins the matching installer image, and
 [`proxmox-host.md`](proxmox-host.md) §4 records the schematic ID and ISO name.
 
-Provisioned totals: 6 vCPU, 14 GB RAM, 100 GB disk. The remaining ~2 GB of host
-RAM covers Proxmox, LVM metadata, and headroom. Guest RAM is a ceiling; it is
-allocated on demand, not reserved up front.
+The agent runs Debian 13 "trixie" genericcloud (pinned build
+`20261217-2695`), with 2 GiB RAM and half the default CPU weight so Talos/etcd
+win CPU contention. Its 20 GiB disk is thin-provisioned; the Talos VM keeps its
+100 GiB disk. The agent is separate from Kubernetes so it can still operate on
+the cluster during an app-level incident.
+
+Provisioned totals: 8 vCPU (8 vCPU on 6 host threads, 1.33x overcommit), 12 GB
+RAM, 120 GB disk. That leaves ~3.4 GiB of the host's 15.4 GiB usable RAM for
+Proxmox, LVM metadata, and headroom. `local-lvm` has ~20.9 GiB (~15%) of
+unprovisioned thin-pool headroom. Guest RAM is a ceiling; it is allocated on
+demand, not reserved up front.
 
 The control-plane VM uses one etcd member. Quorum is 1/1, so there is no split
 brain, but the host is a single point of failure. etcd snapshots and Proxmox VM

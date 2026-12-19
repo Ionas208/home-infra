@@ -15,11 +15,12 @@
 | Talos worker 1 | `192.168.178.241` | reserved; not provisioned |
 | Talos worker 2 | `192.168.178.242` | reserved; not provisioned |
 | Traefik VIP | `192.168.178.243` | MetalLB |
-| QNAP | `192.168.178.254` | static |
 | MetalLB pool | `192.168.178.243-192.168.178.248` | home-gitops |
+| Agent VM | `192.168.178.250` | static; opencode agent, Debian 13 |
+| QNAP | `192.168.178.254` | static |
 
 Keep VIPs outside the FRITZ!Box DHCP pool. The Talos CP and the reserved VMs are
-below the MetalLB pool, so they cannot collide.
+below the MetalLB pool, and the agent is above it, so they cannot collide.
 
 ## Proxmox
 
