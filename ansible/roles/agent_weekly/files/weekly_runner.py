@@ -109,6 +109,35 @@ def create_session(title: str) -> str:
     return str(session_id)
 
 
+def run_cost_summary(session_id: str, elapsed_seconds: float) -> str:
+    try:
+        info = http_json(
+            "GET", f"{OPENCODE_URL}/api/session/{session_id}", timeout=30, auth=True
+        ).get("data", {})
+    except Exception:  # noqa: BLE001
+        info = {}
+    cost = info.get("cost")
+    tokens = info.get("tokens") or {}
+    cache = tokens.get("cache") or {}
+    minutes, seconds = divmod(int(elapsed_seconds), 60)
+    parts = []
+    if isinstance(cost, (int, float)):
+        parts.append(f"${cost:.4f}")
+    else:
+        parts.append("cost unavailable")
+    for label, value in (
+        ("in", tokens.get("input")),
+        ("out", tokens.get("output")),
+        ("reasoning", tokens.get("reasoning")),
+        ("cache read", cache.get("read")),
+        ("cache write", cache.get("write")),
+    ):
+        if isinstance(value, (int, float)) and value:
+            parts.append(f"{int(value):,} {label}")
+    parts.append(f"{minutes}m {seconds:02d}s")
+    return "**Run cost:** " + " · ".join(parts)
+
+
 def latest_assistant_text(session_id: str) -> str:
     payload = http_json("GET", f"{OPENCODE_URL}/api/session/{session_id}/message", timeout=60, auth=True)
     assistant = [m for m in payload.get("data", []) if m.get("type") == "assistant"]
@@ -134,6 +163,7 @@ def run() -> int:
     title = f"Weekly run {now:%Y-%m-%d}"
 
     thread_id: str | None = None
+    started = time.monotonic()
     try:
         wait_for_bridge()
         created = bridge_post("/threads", {"title": title})
@@ -161,6 +191,8 @@ def run() -> int:
         http_json("POST", f"{OPENCODE_URL}/api/session/{session_id}/prompt", {"text": prompt}, timeout=60, auth=True)
         http_json("POST", f"{OPENCODE_URL}/api/experimental/session/{session_id}/wait", {}, timeout=14400, auth=True)
         report = latest_assistant_text(session_id)
+        elapsed = time.monotonic() - started
+        report += "\n\n---\n" + run_cost_summary(session_id, elapsed)
         bridge_post(f"/threads/{thread_id}/messages", {"content": report}, timeout=60)
         return 0
     except Exception as exc:  # noqa: BLE001
