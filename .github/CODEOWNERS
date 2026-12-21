@@ -10,7 +10,7 @@
 /ansible/roles/      @Ionas208
 /ansible/playbooks/  @Ionas208
 /ansible/inventory/  @Ionas208
-/ansible/group_vars/ @Ionas208
+/ansible/inventory/group_vars/ @Ionas208
 /scripts/            @Ionas208
 /talos/patches/      @Ionas208
 /tofu/envs/proxmox/main.tf    @Ionas208
