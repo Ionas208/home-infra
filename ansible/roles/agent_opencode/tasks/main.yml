@@ -16,7 +16,24 @@
     mode: "0644"
   notify: Restart opencode
 
-- name: Install agent operating instructions
+- name: Create homelab-operator skill directory
+  ansible.builtin.file:
+    path: /etc/opencode/skills/homelab-operator
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install agent operating instructions as a skill
+  ansible.builtin.copy:
+    src: skills/homelab-operator/SKILL.md
+    dest: /etc/opencode/skills/homelab-operator/SKILL.md
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart opencode
+
+- name: Install session bootstrap instructions
   ansible.builtin.copy:
     src: INSTRUCTIONS.md
     dest: /etc/opencode/INSTRUCTIONS.md
@@ -36,6 +53,19 @@
     cmd: git clone https://github.com/Ionas208/home-infra.git /home/agent/work/home-infra
     creates: /home/agent/work/home-infra/.git
   become_user: agent
+
+- name: Clone private agent memory repository
+  ansible.builtin.shell: |
+    set -euo pipefail
+    runtime="$(mktemp -d /run/agent-memory-clone.XXXXXX)"
+    trap 'rm -rf "$runtime"' EXIT
+    export RUNTIME_DIRECTORY="$runtime"
+    export HOME=/home/agent
+    /opt/agent/bin/agent-with-secrets /usr/bin/git clone "{{ agent_memory_repo }}" /home/agent/work/home-agent-memory
+    chown -R agent:agent /home/agent/work/home-agent-memory
+  args:
+    executable: /bin/bash
+    creates: /home/agent/work/home-agent-memory/.git
 
 - name: Install opencode systemd unit
   ansible.builtin.template:

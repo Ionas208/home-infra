@@ -7,6 +7,7 @@ bws_project_id: "0c92ea26-3d60-43a2-a4e4-b4ef00b583a3"
 talos_endpoint: "192.168.178.239"
 talos_context: "home"
 k8s_api_server: "https://192.168.178.239:6443"
+agent_memory_repo: "https://github.com/Ionas208/home-agent-memory.git"
 agent_hostname: "agent"
 tailnet_name: "tamandua-regulus.ts.net"
 

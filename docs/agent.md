@@ -9,7 +9,13 @@ so it can still work when the cluster is unhealthy.
 - **OpenCode server** (`opencode.service`, loopback `127.0.0.1:4096`), published
   only to the tailnet via `tailscale serve` at
   `https://agent.tamandua-regulus.ts.net`. Use it from the desktop/terminal
-  client or mobile; SSH over Tailscale remains the fallback.
+  client or mobile; SSH over Tailscale remains the fallback. The weekly runner
+  injects `MEMORY.md` and recent journal entries from the private
+  `Ionas208/home-agent-memory` repo (cloned at
+  `/home/agent/work/home-agent-memory`) as prior memory. The agent updates that
+  repo in autonomous mode when there are durable facts to record. Operational
+  instructions live as the `homelab-operator` OpenCode skill at
+  `/etc/opencode/skills/homelab-operator/SKILL.md`.
 - **Discord bridge** (`agent-discord-bridge.service`, loopback `127.0.0.1:4097`)
   — Discord bot that creates one thread per weekly run, posts reports, and
   forwards your thread replies to the linked OpenCode session.
@@ -125,8 +131,9 @@ Bitwarden is unreachable.
 
 ## Weekly behavior and guardrails
 
-The agent's operating instructions live in
-`ansible/roles/agent_opencode/files/INSTRUCTIONS.md`. Summary:
+The agent's operating instructions live as the `homelab-operator` OpenCode skill
+in `ansible/roles/agent_opencode/files/skills/homelab-operator/SKILL.md";
+`INSTRUCTIONS.md` is only the bootstrap telling the agent to load it. Summary:
 
 - Checks Renovate job/PR/Argo/rollout/image-digest outcomes, cluster health,
   firing alerts, backup freshness metrics, cert expiry, capacity, and agent
@@ -151,6 +158,8 @@ The agent's operating instructions live in
 - Never touches Proxmox, the NAS, or VM lifecycle. No secrets in reports.
 - Every run creates a Discord thread; reports separate actions taken, needs
   human action, and info needed. Replies continue the same OpenCode session.
+- The runner appends a **Run cost** line (USD, tokens, duration) to each report.
+  Tailscale node/key expiry is read locally via `tailscale status --json`.
 
 Manual trigger and logs:
 

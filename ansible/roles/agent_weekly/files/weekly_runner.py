@@ -12,6 +12,7 @@ import datetime as dt
 import fcntl
 import json
 import os
+import subprocess
 import sys
 import time
 import traceback
@@ -22,6 +23,7 @@ from pathlib import Path
 OPENCODE_URL = os.environ.get("OPENCODE_URL", "http://127.0.0.1:4096").rstrip("/")
 BRIDGE_URL = os.environ.get("BRIDGE_URL", "http://127.0.0.1:4097").rstrip("/")
 PROMPT_PATH = Path("/etc/agent/weekly-prompt.md")
+MEMORY_DIR = Path("/home/agent/work/home-agent-memory")
 LOCK_PATH = Path("/var/lib/agent/weekly.lock")
 SENSITIVE = ("DEEPSEEK_API_KEY", "DISCORD_BOT_TOKEN", "OPENCODE_SERVER_PASSWORD")
 
@@ -109,6 +111,41 @@ def create_session(title: str) -> str:
     return str(session_id)
 
 
+def load_memory() -> str:
+    if not (MEMORY_DIR / ".git").is_dir():
+        return ""
+    try:
+        subprocess.run(
+            ["git", "-C", str(MEMORY_DIR), "pull", "--ff-only", "--quiet"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+    except Exception:  # noqa: BLE001
+        pass
+    sections: list[str] = []
+    memory_file = MEMORY_DIR / "MEMORY.md"
+    if memory_file.is_file():
+        sections.append("### MEMORY.md\n" + memory_file.read_text()[:12000].strip())
+    journal_dir = MEMORY_DIR / "journal"
+    if journal_dir.is_dir():
+        entries = sorted(journal_dir.glob("*.md"))[-2:]
+        for entry in entries:
+            sections.append(
+                f"### journal/{entry.name}\n" + entry.read_text()[:4000].strip()
+            )
+    if not sections:
+        return ""
+    return (
+        "\n\n## Prior long-term memory (home-agent-memory)\n"
+        + "\n\n".join(sections)
+        + "\n\nTreat this as context from previous runs; verify current state "
+        "before acting. Update the memory repository as described in the "
+        "`homelab-operator` skill when there are durable facts to record.\n"
+    )
+
+
 def run_cost_summary(session_id: str, elapsed_seconds: float) -> str:
     try:
         info = http_json(
@@ -183,6 +220,7 @@ def run() -> int:
         bridge_post(f"/threads/{thread_id}/link", {"session_id": session_id})
 
         prompt = PROMPT_PATH.read_text()
+        prompt += load_memory()
         prompt += (
             f"\n\nRun started at {now.isoformat()}.\n"
             f"Autonomy mode: {mode}.\n"
