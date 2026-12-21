@@ -61,6 +61,10 @@
     trap 'rm -rf "$runtime"' EXIT
     export RUNTIME_DIRECTORY="$runtime"
     export HOME=/home/agent
+    set -a
+    # shellcheck disable=SC1091
+    source /etc/agent/agent.env
+    set +a
     /opt/agent/bin/agent-with-secrets /usr/bin/git clone "{{ agent_memory_repo }}" /home/agent/work/home-agent-memory
     chown -R agent:agent /home/agent/work/home-agent-memory
   args:
