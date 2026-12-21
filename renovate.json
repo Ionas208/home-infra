@@ -25,15 +25,15 @@
   ],
   "packageRules": [
     {
+      "description": "Automerge low-risk updates: PR -> merge -> Argo sync",
+      "matchUpdateTypes": ["digest", "pin", "patch"],
+      "automerge": true
+    },
+    {
       "description": "Talos upgrades are applied manually with talosctl; never automerge",
       "matchPackageNames": ["siderolabs/talos"],
       "addLabels": ["talos"],
       "automerge": false
-    },
-    {
-      "description": "Automerge low-risk updates: PR -> merge -> Argo sync",
-      "matchUpdateTypes": ["digest", "pin", "patch"],
-      "automerge": true
     },
     {
       "description": "Major updates wait for a dashboard checkbox",
