@@ -21,7 +21,7 @@ discord_allowed_user_id: "388405386186850318"
 # OpenCode model and autonomy. Keep dry-run for the first two weekly runs;
 # switch to "autonomous" once the reports look right.
 agent_model: "deepseek/deepseek-flash"
-agent_autonomy_mode: "dry-run" # dry-run | autonomous
+agent_autonomy_mode: "autonomous" # dry-run | autonomous
 
 agent_timezone: "Europe/Berlin"
 agent_weekly_on_calendar: "Sun *-*-* 03:00:00"
