@@ -7,7 +7,7 @@
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "prHourlyLimit": 2,
   "prConcurrentLimit": 5,
-  "platformAutomerge": false,
+  "platformAutomerge": true,
   "internalChecksAsSuccess": true,
   "customManagers": [
     {
@@ -26,7 +26,7 @@
   "packageRules": [
     {
       "description": "Automerge low-risk updates: PR -> merge -> Argo sync",
-      "matchUpdateTypes": ["digest", "pin", "patch"],
+      "matchUpdateTypes": ["digest", "pin", "patch", "minor"],
       "automerge": true
     },
     {
