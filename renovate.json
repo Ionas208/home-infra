@@ -27,7 +27,8 @@
     {
       "description": "Automerge low-risk updates: PR -> merge -> Argo sync",
       "matchUpdateTypes": ["digest", "pin", "patch", "minor"],
-      "automerge": true
+      "automerge": true,
+      "rebaseWhen": "conflicted"
     },
     {
       "description": "Talos upgrades are applied manually with talosctl; never automerge",
