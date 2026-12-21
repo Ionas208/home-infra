@@ -106,6 +106,9 @@
     - { src: agent-with-secrets, dest: agent-with-secrets }
     - { src: github-app-token, dest: github-app-token }
     - { src: git-credential-github-app, dest: git-credential-github-app }
+  notify:
+    - Restart opencode
+    - Restart discord bridge
 
 - name: Configure git for the agent user
   ansible.builtin.copy:
