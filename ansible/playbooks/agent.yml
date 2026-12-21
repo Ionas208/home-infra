@@ -1,0 +1,36 @@
+---
+- name: Configure the home-lab agent VM
+  hosts: agents
+  become: true
+  vars_files:
+    - ../vars/tool_versions.yml
+  roles:
+    - agent_base
+    - agent_tools
+    - agent_secrets
+    - agent_tailscale
+    - agent_opencode
+    - agent_discord
+    - agent_weekly
+    - agent_ansible_pull
+  handlers:
+    - name: Reload systemd
+      ansible.builtin.systemd:
+        daemon_reload: true
+
+    - name: Restart ssh
+      ansible.builtin.systemd:
+        name: ssh
+        state: restarted
+
+    - name: Restart opencode
+      ansible.builtin.systemd:
+        name: opencode.service
+        state: restarted
+        daemon_reload: true
+
+    - name: Restart discord bridge
+      ansible.builtin.systemd:
+        name: agent-discord-bridge.service
+        state: restarted
+        daemon_reload: true

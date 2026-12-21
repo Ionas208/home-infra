@@ -1,0 +1,25 @@
+[Unit]
+Description=OpenCode server for the home-lab agent
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=agent
+Group=agent
+WorkingDirectory=/home/agent/work
+Environment=HOME=/home/agent
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=/etc/agent/agent.env
+LoadCredential=bws-token:/etc/agent/bws-token
+RuntimeDirectory=opencode
+RuntimeDirectoryMode=0700
+ExecStart=/opt/agent/bin/agent-with-secrets /usr/local/bin/opencode serve --hostname 127.0.0.1 --port 4096
+Restart=always
+RestartSec=5
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

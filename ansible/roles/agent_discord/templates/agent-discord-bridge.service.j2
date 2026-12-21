@@ -1,0 +1,25 @@
+[Unit]
+Description=Discord bot and thread bridge for the home-lab agent
+After=network-online.target opencode.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=agent
+Group=agent
+WorkingDirectory=/var/lib/agent-bridge
+Environment=HOME=/home/agent
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=/etc/agent/agent.env
+LoadCredential=bws-token:/etc/agent/bws-token
+RuntimeDirectory=agent-bridge
+RuntimeDirectoryMode=0700
+ExecStart=/opt/agent/bin/agent-with-secrets /opt/agent/venv/bin/python /opt/agent/bin/discord_bridge.py
+Restart=always
+RestartSec=5
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

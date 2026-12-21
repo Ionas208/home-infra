@@ -1,0 +1,7 @@
+[Unit]
+Description=Reboot agent VM if unattended updates require it
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/agent/bin/reboot-if-required.sh

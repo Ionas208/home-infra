@@ -1,0 +1,15 @@
+# Sensitive paths need human review. Pair with a GitHub ruleset/branch
+# protection on main that requires a pull request and code-owner review.
+# Routine changes (docs, talos version pins needed for upgrades,
+# ansible/vars/tool_versions.yml) are intentionally not owned so Renovate and
+# the agent can self-merge them.
+
+/.github/            @Ionas208
+/renovate.json       @Ionas208
+/ansible/roles/      @Ionas208
+/ansible/playbooks/  @Ionas208
+/ansible/inventory/  @Ionas208
+/ansible/group_vars/ @Ionas208
+/scripts/            @Ionas208
+/talos/patches/      @Ionas208
+/tofu/               @Ionas208

@@ -1,0 +1,20 @@
+[Unit]
+Description=Weekly home-lab agent verification and maintenance run
+After=network-online.target opencode.service agent-discord-bridge.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=agent
+Group=agent
+WorkingDirectory=/home/agent/work
+Environment=HOME=/home/agent
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+EnvironmentFile=/etc/agent/agent.env
+LoadCredential=bws-token:/etc/agent/bws-token
+RuntimeDirectory=agent-weekly
+RuntimeDirectoryMode=0700
+ExecStart=/opt/agent/bin/agent-with-secrets /opt/agent/venv/bin/python /opt/agent/bin/weekly_runner.py
+TimeoutStartSec=14400
+NoNewPrivileges=true
+PrivateTmp=true

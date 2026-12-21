@@ -25,6 +25,7 @@ kubeconfigs, API tokens, private keys, or unencrypted Ansible secrets.
 - [`docs/bootstrap.md`](docs/bootstrap.md) — Talos VM bootstrap runbook
 - [`docs/network.md`](docs/network.md) — address plan, DNS, ingress, QNAP, firewall
 - [`docs/inventory.md`](docs/inventory.md) — Proxmox host, QNAP, Talos VM sizing
+- [`docs/agent.md`](docs/agent.md) — agent VM rebuild, Ansible installer, secrets seed, weekly run
 
 ## Structure
 
@@ -32,14 +33,15 @@ kubeconfigs, API tokens, private keys, or unencrypted Ansible secrets.
 tofu/          Proxmox VM provisioning (envs/proxmox + Talos and cloud-init VM modules)
 talos/         machine config patches and the generator script
 bootstrap/     day-0 scripts
-ansible/       Proxmox host configuration (planned)
+ansible/       Agent VM configuration (Ansible roles, playbooks, inventory)
+scripts/       Agent secrets seeding and local Bitwarden-backed Talos wrapper
 ```
 
 ## Design
 
 - Proxmox VE 9.2.2 on the power-efficient i5-9400T host
 - one Talos VM: the control plane, with scheduling enabled
-- one Debian VM for the opencode agent, independent of the Kubernetes cluster
+- one Debian VM for the OpenCode agent (`agent`, VM 102), independent of the Kubernetes cluster and configured by `ansible/` (see [`docs/agent.md`](docs/agent.md))
 - Argo CD bootstrap from `home-gitops`
 
 A single VM keeps the whole 16 GB box usable for workloads and avoids an etcd

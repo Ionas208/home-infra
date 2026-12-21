@@ -1,0 +1,28 @@
+# Non-secret configuration for the standalone agent VM.
+# Secrets are only in Bitwarden Secrets Manager (project: home); see docs/agent.md.
+
+bws_project_id: "0c92ea26-3d60-43a2-a4e4-b4ef00b583a3"
+
+# Agent VM is independent of Talos. It reaches Kubernetes/Talos directly on the LAN.
+talos_endpoint: "192.168.178.239"
+talos_context: "home"
+k8s_api_server: "https://192.168.178.239:6443"
+agent_hostname: "agent"
+tailnet_name: "tamandua-regulus.ts.net"
+
+# GitHub App: Ionas208-Agent (installed on home-gitops and home-infra).
+github_app_id: "6328407"
+github_app_installation_id: "195661611"
+
+# Discord bot / #agent channel and the only allowed human user.
+discord_channel_id: "1584584917755633674"
+discord_allowed_user_id: "388405386186850318"
+
+# OpenCode model and autonomy. Keep dry-run for the first two weekly runs;
+# switch to "autonomous" once the reports look right.
+agent_model: "deepseek/deepseek-flash"
+agent_autonomy_mode: "dry-run" # dry-run | autonomous
+
+agent_timezone: "Europe/Berlin"
+agent_weekly_on_calendar: "Sun *-*-* 03:00:00"
+agent_reboot_on_calendar: "*-*-* 04:00:00"

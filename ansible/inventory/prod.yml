@@ -1,0 +1,7 @@
+all:
+  children:
+    agents:
+      hosts:
+        agent:
+          ansible_host: 192.168.178.250
+          ansible_user: debian

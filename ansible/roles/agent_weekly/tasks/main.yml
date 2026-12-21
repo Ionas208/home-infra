@@ -1,0 +1,35 @@
+---
+- name: Install weekly runner
+  ansible.builtin.copy:
+    src: weekly_runner.py
+    dest: /opt/agent/bin/weekly_runner.py
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install weekly prompt
+  ansible.builtin.copy:
+    src: weekly-prompt.md
+    dest: /etc/agent/weekly-prompt.md
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install weekly service and timer
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/etc/systemd/system/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { src: agent-weekly.service.j2, dest: agent-weekly.service }
+    - { src: agent-weekly.timer.j2, dest: agent-weekly.timer }
+  notify: Reload systemd
+
+- name: Enable weekly timer
+  ansible.builtin.systemd:
+    name: agent-weekly.timer
+    enabled: true
+    state: started
+    daemon_reload: true

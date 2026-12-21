@@ -1,0 +1,36 @@
+---
+- name: Check for the Bitwarden machine-account token
+  ansible.builtin.stat:
+    path: /etc/agent/bws-token
+  register: agent_bws_token_file
+
+- name: Read project secrets from Bitwarden on the controller
+  ansible.builtin.command:
+    cmd: "bws secret list {{ bws_project_id }} --output json"
+  delegate_to: localhost
+  become: false
+  register: agent_bws_secret_list
+  changed_when: false
+  no_log: true
+  when: not agent_bws_token_file.stat.exists
+
+- name: Install the Bitwarden machine-account token
+  ansible.builtin.copy:
+    content: "{{ (agent_bws_secret_list.stdout | from_json | selectattr('key', 'equalto', 'BWS_ESO_AGENT_TOKEN') | list | first).value }}\n"
+    dest: /etc/agent/bws-token
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  when: not agent_bws_token_file.stat.exists
+
+- name: Render non-secret agent configuration
+  ansible.builtin.template:
+    src: agent.env.j2
+    dest: /etc/agent/agent.env
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Restart opencode
+    - Restart discord bridge

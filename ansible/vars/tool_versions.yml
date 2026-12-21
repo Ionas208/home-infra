@@ -1,0 +1,9 @@
+# Pinned agent tool versions. Kept separate from group_vars/agents.yml so
+# Renovate can propose and self-merge routine version bumps without touching
+# the agent's control-surface configuration.
+agent_opencode_version: "2.6.6"
+agent_bws_version: "2.1.0"
+agent_kubectl_version: "v1.37.1"
+agent_talosctl_version: "v1.14.8"
+agent_argocd_version: "v3.6.7"
+agent_discord_py_version: "2.7.1"

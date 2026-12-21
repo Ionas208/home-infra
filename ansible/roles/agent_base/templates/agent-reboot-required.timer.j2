@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily check for a pending reboot outside the weekly run
+
+[Timer]
+OnCalendar={{ agent_reboot_on_calendar }}
+Persistent=true
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,12 @@
+[Unit]
+Description=Hourly ansible-pull for the agent VM
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=300
+AccuracySec=1min
+Unit=agent-ansible-pull.service
+
+[Install]
+WantedBy=timers.target

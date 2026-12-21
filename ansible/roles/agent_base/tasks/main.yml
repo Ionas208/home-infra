@@ -1,0 +1,128 @@
+---
+- name: Update apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name:
+      - ansible-core
+      - apt-listchanges
+      - ca-certificates
+      - curl
+      - git
+      - jq
+      - openssh-server
+      - openssl
+      - python3
+      - python3-pip
+      - python3-venv
+      - rsync
+      - systemd-timesyncd
+      - tar
+      - unzip
+      - unattended-upgrades
+    state: present
+
+- name: Create agent system user
+  ansible.builtin.user:
+    name: agent
+    group: agent
+    home: /home/agent
+    shell: /bin/bash
+    create_home: true
+    password_lock: true
+    state: present
+
+- name: Create agent directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner }}"
+    group: "{{ item.group }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /opt/agent/bin, owner: root, group: root, mode: "0755" }
+    - { path: /etc/agent, owner: root, group: root, mode: "0755" }
+    - { path: /var/lib/agent, owner: agent, group: agent, mode: "0750" }
+    - { path: /var/lib/agent-bridge, owner: agent, group: agent, mode: "0750" }
+    - { path: /home/agent/work, owner: agent, group: agent, mode: "0750" }
+
+- name: Set timezone
+  ansible.builtin.command:
+    cmd: "timedatectl set-timezone {{ agent_timezone }}"
+  changed_when: true
+  when: ansible_date_time.tz != agent_timezone
+
+- name: Ensure time sync is enabled
+  ansible.builtin.systemd:
+    name: systemd-timesyncd
+    enabled: true
+    state: started
+
+- name: Harden SSH (key authentication only)
+  ansible.builtin.template:
+    src: sshd-agent.conf.j2
+    dest: /etc/ssh/sshd_config.d/90-agent.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: sshd -t -f %s
+  notify: Restart ssh
+
+- name: Enable unattended security and stable updates
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+
+- name: Configure unattended-upgrades origins
+  ansible.builtin.template:
+    src: 50unattended-upgrades.j2
+    dest: /etc/apt/apt.conf.d/50unattended-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Enable unattended-upgrades timers
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop:
+    - apt-daily.timer
+    - apt-daily-upgrade.timer
+    - unattended-upgrades.service
+
+- name: Install reboot-if-required helper
+  ansible.builtin.copy:
+    src: reboot-if-required.sh
+    dest: /opt/agent/bin/reboot-if-required.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install reboot-if-required service and timer
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/etc/systemd/system/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { src: agent-reboot-required.service.j2, dest: agent-reboot-required.service }
+    - { src: agent-reboot-required.timer.j2, dest: agent-reboot-required.timer }
+  notify: Reload systemd
+
+- name: Enable reboot-if-required timer
+  ansible.builtin.systemd:
+    name: agent-reboot-required.timer
+    enabled: true
+    state: started
+    daemon_reload: true

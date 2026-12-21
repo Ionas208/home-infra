@@ -1,0 +1,27 @@
+---
+- name: Install ansible-pull helper
+  ansible.builtin.copy:
+    src: ansible-pull.sh
+    dest: /opt/agent/bin/ansible-pull.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install ansible-pull service and timer
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/etc/systemd/system/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - { src: agent-ansible-pull.service.j2, dest: agent-ansible-pull.service }
+    - { src: agent-ansible-pull.timer.j2, dest: agent-ansible-pull.timer }
+  notify: Reload systemd
+
+- name: Enable ansible-pull timer
+  ansible.builtin.systemd:
+    name: agent-ansible-pull.timer
+    enabled: true
+    state: started
+    daemon_reload: true

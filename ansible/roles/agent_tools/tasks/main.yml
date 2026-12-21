@@ -1,0 +1,124 @@
+---
+- name: Check installed bws version
+  ansible.builtin.command: bws --version
+  register: agent_bws_current
+  changed_when: false
+  failed_when: false
+
+- name: Install pinned bws CLI
+  when: agent_bws_version not in (agent_bws_current.stdout | default(''))
+  block:
+    - name: Download bws
+      ansible.builtin.get_url:
+        url: "https://github.com/bitwarden/sdk-sm/releases/download/bws-v{{ agent_bws_version }}/bws-x86_64-unknown-linux-gnu-{{ agent_bws_version }}.zip"
+        dest: "/tmp/bws-{{ agent_bws_version }}.zip"
+        mode: "0644"
+
+    - name: Unpack bws
+      ansible.builtin.unarchive:
+        src: "/tmp/bws-{{ agent_bws_version }}.zip"
+        dest: /usr/local/bin
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+
+- name: Check installed OpenCode version
+  ansible.builtin.command: opencode --version
+  register: agent_opencode_current
+  changed_when: false
+  failed_when: false
+
+- name: Install pinned OpenCode CLI
+  when: agent_opencode_version not in (agent_opencode_current.stdout | default(''))
+  block:
+    - name: Download OpenCode
+      ansible.builtin.get_url:
+        url: "https://github.com/anomalyco/opencode/releases/download/v{{ agent_opencode_version }}/opencode-linux-x64.tar.gz"
+        dest: "/tmp/opencode-{{ agent_opencode_version }}.tar.gz"
+        mode: "0644"
+
+    - name: Unpack OpenCode
+      ansible.builtin.unarchive:
+        src: "/tmp/opencode-{{ agent_opencode_version }}.tar.gz"
+        dest: /usr/local/bin
+        remote_src: true
+        owner: root
+        group: root
+        mode: "0755"
+
+- name: Check installed kubectl version
+  ansible.builtin.command: kubectl version --client
+  register: agent_kubectl_current
+  changed_when: false
+  failed_when: false
+
+- name: Install pinned kubectl
+  ansible.builtin.get_url:
+    url: "https://dl.k8s.io/release/{{ agent_kubectl_version }}/bin/linux/amd64/kubectl"
+    dest: /usr/local/bin/kubectl
+    owner: root
+    group: root
+    mode: "0755"
+    force: true
+  when: agent_kubectl_version not in (agent_kubectl_current.stdout | default(''))
+
+- name: Check installed talosctl version
+  ansible.builtin.command: talosctl version --client
+  register: agent_talosctl_current
+  changed_when: false
+  failed_when: false
+
+- name: Install pinned talosctl
+  ansible.builtin.get_url:
+    url: "https://github.com/siderolabs/talos/releases/download/{{ agent_talosctl_version }}/talosctl-linux-amd64"
+    dest: /usr/local/bin/talosctl
+    owner: root
+    group: root
+    mode: "0755"
+    force: true
+  when: agent_talosctl_version not in (agent_talosctl_current.stdout | default(''))
+
+- name: Check installed argocd CLI version
+  ansible.builtin.command: argocd version --client --short
+  register: agent_argocd_current
+  changed_when: false
+  failed_when: false
+
+- name: Install pinned argocd CLI
+  ansible.builtin.get_url:
+    url: "https://github.com/argoproj/argo-cd/releases/download/{{ agent_argocd_version }}/argocd-linux-amd64"
+    dest: /usr/local/bin/argocd
+    owner: root
+    group: root
+    mode: "0755"
+    force: true
+  when: agent_argocd_version not in (agent_argocd_current.stdout | default(''))
+
+- name: Install agent helper scripts
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "/opt/agent/bin/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - { src: agent-with-secrets, dest: agent-with-secrets }
+    - { src: github-app-token, dest: github-app-token }
+    - { src: git-credential-github-app, dest: git-credential-github-app }
+
+- name: Configure git for the agent user
+  ansible.builtin.copy:
+    dest: /home/agent/.gitconfig
+    owner: agent
+    group: agent
+    mode: "0644"
+    content: |
+      [user]
+          name = Ionas208 Agent
+          email = 6328407+ionas208-agent[bot]@users.noreply.github.com
+      [credential "https://github.com"]
+          helper = /opt/agent/bin/git-credential-github-app
+      [safe]
+          directory = /home/agent/work/home-gitops
+          directory = /home/agent/work/home-infra

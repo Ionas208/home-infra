@@ -4,7 +4,8 @@ TOFU_DIR := tofu/envs/proxmox
 TOFU     := tofu -chdir=$(TOFU_DIR)
 KUBECONFIG ?= $(HOME)/.kube/config
 
-.PHONY: help init fmt validate plan apply output secrets kubeconfig bootstrap workers
+.PHONY: help init fmt validate plan apply output secrets kubeconfig bootstrap workers \
+	agent-recreate agent-ansible agent-seed
 
 help:
 	@echo "init       - download providers and write the lock file"
@@ -17,6 +18,9 @@ help:
 	@echo "kubeconfig - write kubeconfig to KUBECONFIG (default ~/.kube/config)"
 	@echo "bootstrap  - apply control-plane config (needs MAINTENANCE_IP=<DHCP lease>)"
 	@echo "workers    - join optional worker VMs (needs WORKER1/2_MAINTENANCE_IP)"
+	@echo "agent-recreate - replace agent VM 102 with a fresh Debian VM"
+	@echo "agent-seed     - seed/rotate agent secrets in Bitwarden (run after Argo sync)"
+	@echo "agent-ansible  - configure the agent VM from this workstation"
 
 init:
 	$(TOFU) init
@@ -53,3 +57,12 @@ bootstrap:
 
 workers:
 	./bootstrap/03-workers.sh
+
+agent-recreate:
+	$(TOFU) apply -replace=module.agent.proxmox_virtual_environment_vm.this
+
+agent-ansible:
+	cd ansible && ansible-playbook -i inventory/prod.yml playbooks/agent.yml
+
+agent-seed:
+	./scripts/seed-agent-secrets.sh

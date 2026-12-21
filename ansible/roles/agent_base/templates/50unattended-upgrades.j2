@@ -1,0 +1,10 @@
+// Managed by Ansible. Reboots are deferred to agent-reboot-required.timer so
+// they never interrupt the weekly agent run.
+Unattended-Upgrade::Origins-Pattern {
+        "origin=Debian,codename=${distro_codename},label=Debian";
+        "origin=Debian,codename=${distro_codename},label=Debian-Security";
+        "origin=Tailscale,label=Tailscale";
+};
+Unattended-Upgrade::Automatic-Reboot "false";
+Unattended-Upgrade::Remove-Unused-Kernel-Packages "true";
+Unattended-Upgrade::Remove-Unused-Dependencies "true";

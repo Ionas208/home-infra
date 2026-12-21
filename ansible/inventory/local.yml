@@ -1,0 +1,8 @@
+# Used by ansible-pull on the agent VM itself.
+all:
+  children:
+    agents:
+      hosts:
+        agent:
+          ansible_connection: local
+          ansible_python_interpreter: /usr/bin/python3

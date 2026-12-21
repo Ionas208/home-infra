@@ -1,0 +1,56 @@
+---
+- name: Create OpenCode system config directory
+  ansible.builtin.file:
+    path: /etc/opencode
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Render OpenCode configuration
+  ansible.builtin.template:
+    src: opencode.json.j2
+    dest: /etc/opencode/opencode.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart opencode
+
+- name: Install agent operating instructions
+  ansible.builtin.copy:
+    src: INSTRUCTIONS.md
+    dest: /etc/opencode/INSTRUCTIONS.md
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart opencode
+
+- name: Clone home-gitops into the agent workspace
+  ansible.builtin.command:
+    cmd: git clone https://github.com/Ionas208/home-gitops.git /home/agent/work/home-gitops
+    creates: /home/agent/work/home-gitops/.git
+  become_user: agent
+
+- name: Clone home-infra into the agent workspace
+  ansible.builtin.command:
+    cmd: git clone https://github.com/Ionas208/home-infra.git /home/agent/work/home-infra
+    creates: /home/agent/work/home-infra/.git
+  become_user: agent
+
+- name: Install opencode systemd unit
+  ansible.builtin.template:
+    src: opencode.service.j2
+    dest: /etc/systemd/system/opencode.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart opencode
+
+- name: Enable and start OpenCode server
+  ansible.builtin.systemd:
+    name: opencode.service
+    enabled: true
+    state: started
+    daemon_reload: true

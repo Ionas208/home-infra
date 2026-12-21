@@ -1,0 +1,13 @@
+[Unit]
+Description=Apply home-infra Ansible configuration to the agent VM
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Environment=HOME=/root
+ExecStart=/opt/agent/bin/ansible-pull.sh
+TimeoutStartSec=1800
+StandardOutput=journal
+StandardError=journal

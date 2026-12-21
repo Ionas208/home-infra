@@ -1,0 +1,38 @@
+---
+- name: Create Python virtual environment for the Discord bridge
+  ansible.builtin.command:
+    cmd: python3 -m venv /opt/agent/venv
+    creates: /opt/agent/venv/bin/python
+
+- name: Install discord.py into the bridge virtual environment
+  ansible.builtin.pip:
+    name: "discord.py=={{ agent_discord_py_version }}"
+    virtualenv: /opt/agent/venv
+    state: present
+
+- name: Install Discord bridge
+  ansible.builtin.copy:
+    src: discord_bridge.py
+    dest: /opt/agent/bin/discord_bridge.py
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart discord bridge
+
+- name: Install Discord bridge systemd unit
+  ansible.builtin.template:
+    src: agent-discord-bridge.service.j2
+    dest: /etc/systemd/system/agent-discord-bridge.service
+    owner: root
+    group: root
+    mode: "0644"
+  notify:
+    - Reload systemd
+    - Restart discord bridge
+
+- name: Enable and start Discord bridge
+  ansible.builtin.systemd:
+    name: agent-discord-bridge.service
+    enabled: true
+    state: started
+    daemon_reload: true

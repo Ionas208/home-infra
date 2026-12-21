@@ -1,0 +1,11 @@
+[Unit]
+Description=Run the home-lab agent weekly
+
+[Timer]
+OnCalendar={{ agent_weekly_on_calendar }}
+Persistent=true
+AccuracySec=1min
+Unit=agent-weekly.service
+
+[Install]
+WantedBy=timers.target

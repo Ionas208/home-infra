@@ -1,0 +1,69 @@
+---
+- name: Install Tailscale repository signing key
+  ansible.builtin.get_url:
+    url: https://pkgs.tailscale.com/stable/debian/trixie.noarmor.gpg
+    dest: /usr/share/keyrings/tailscale-archive-keyring.gpg
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Configure Tailscale apt repository
+  ansible.builtin.copy:
+    dest: /etc/apt/sources.list.d/tailscale.sources
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      Types: deb
+      URIs: https://pkgs.tailscale.com/stable/debian
+      Suites: trixie
+      Components: main
+      Signed-By: /usr/share/keyrings/tailscale-archive-keyring.gpg
+
+- name: Update apt cache for Tailscale
+  ansible.builtin.apt:
+    update_cache: true
+
+- name: Install Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    state: present
+
+- name: Enable tailscaled
+  ansible.builtin.systemd:
+    name: tailscaled
+    enabled: true
+    state: started
+
+- name: Read Tailscale backend state
+  ansible.builtin.command:
+    cmd: tailscale status --json
+  register: agent_tailscale_status
+  changed_when: false
+  failed_when: false
+
+- name: Join tailnet as tag:agent
+  ansible.builtin.shell: |
+    set -euo pipefail
+    export BWS_ACCESS_TOKEN="$(cat /etc/agent/bws-token)"
+    key="$(bws secret list "{{ bws_project_id }}" --output json | jq -r '.[] | select(.key == "TAILSCALE_AGENT_KEY") | .value')"
+    test -n "$key"
+    tailscale up --auth-key="$key" --hostname="{{ agent_hostname }}"
+  args:
+    executable: /bin/bash
+  no_log: true
+  when: >-
+    ((agent_tailscale_status.stdout | default('{}', true) | from_json).BackendState | default('Stopped')) != 'Running'
+
+- name: Read tailscale serve status
+  ansible.builtin.command:
+    cmd: tailscale serve status
+  register: agent_tailscale_serve_status
+  changed_when: false
+  failed_when: false
+
+- name: Publish OpenCode on the tailnet via tailscale serve
+  ansible.builtin.command:
+    cmd: tailscale serve --bg http://127.0.0.1:4096
+  changed_when: true
+  when: "'127.0.0.1:4096' not in (agent_tailscale_serve_status.stdout | default(''))"

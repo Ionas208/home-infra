@@ -1,0 +1,90 @@
+#!/usr/bin/env python3
+"""talosctl wrapper that renders the admin talosconfig from Bitwarden.
+
+Usage: scripts/talosctl-bw <talosctl args...>
+Set alias talosctl=/path/to/home-infra/scripts/talosctl-bw, or call it directly.
+
+Fetches TALOS_CA/TALOS_ADMIN_CRT/TALOS_ADMIN_KEY using BWS_ACCESS_TOKEN, writes a
+0600 cached talosconfig, and falls back to that cache (then ~/.talos/config,
+then home-infra/talos/generated/talosconfig) when Bitwarden is unreachable.
+"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+PROJECT_ID = os.environ.get("BWS_PROJECT_ID", "0c92ea26-3d60-43a2-a4e4-b4ef00b583a3")
+ENDPOINT = os.environ.get("TALOS_ENDPOINT", "192.168.178.239")
+CONTEXT = os.environ.get("TALOS_CONTEXT", "home")
+CACHE = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache"))) / "home-infra" / "talosconfig"
+REPO_FALLBACK = Path(__file__).resolve().parent.parent / "talos" / "generated" / "talosconfig"
+USER_FALLBACK = Path.home() / ".talos" / "config"
+
+
+def render(ca: str, crt: str, key: str) -> str:
+    q = json.dumps
+    return (
+        f"context: {q(CONTEXT)}\n"
+        "contexts:\n"
+        f"  {q(CONTEXT)}:\n"
+        "    endpoints:\n"
+        f"      - {q(ENDPOINT)}\n"
+        "    nodes:\n"
+        f"      - {q(ENDPOINT)}\n"
+        f"    ca: {q(ca)}\n"
+        f"    crt: {q(crt)}\n"
+        f"    key: {q(key)}\n"
+    )
+
+
+def fetch_from_bitwarden() -> str | None:
+    if not os.environ.get("BWS_ACCESS_TOKEN"):
+        return None
+    try:
+        proc = subprocess.run(
+            ["bws", "secret", "list", PROJECT_ID, "--output", "json"],
+            capture_output=True,
+            text=True,
+            timeout=8,
+        )
+    except Exception:  # noqa: BLE001
+        return None
+    if proc.returncode != 0:
+        return None
+    try:
+        secrets = {item["key"]: item["value"] for item in json.loads(proc.stdout)}
+        rendered = render(secrets["TALOS_CA"], secrets["TALOS_ADMIN_CRT"], secrets["TALOS_ADMIN_KEY"])
+    except Exception:  # noqa: BLE001
+        return None
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    tmp = CACHE.with_suffix(".tmp")
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as fh:
+        fh.write(rendered)
+    os.chmod(tmp, 0o600)
+    tmp.replace(CACHE)
+    return str(CACHE)
+
+
+def choose_config() -> str:
+    from_bw = fetch_from_bitwarden()
+    if from_bw:
+        return from_bw
+    for path in (CACHE, USER_FALLBACK, REPO_FALLBACK):
+        if path.is_file():
+            print(f"talosctl-bw: Bitwarden unavailable; using {path}", file=sys.stderr)
+            return str(path)
+    print("talosctl-bw: no Bitwarden access and no local talosconfig fallback", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def main() -> None:
+    config = choose_config()
+    os.execvp("talosctl", ["talosctl", "--talosconfig", config, *sys.argv[1:]])
+
+
+if __name__ == "__main__":
+    main()

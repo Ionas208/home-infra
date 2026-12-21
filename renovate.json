@@ -1,8 +1,13 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended", ":dependencyDashboard"],
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard"
+  ],
   "timezone": "Europe/Berlin",
-  "labels": ["renovate"],
+  "labels": [
+    "renovate"
+  ],
   "minimumReleaseAge": "3 days",
   "minimumReleaseAgeBehaviour": "timestamp-optional",
   "prHourlyLimit": 2,
@@ -13,7 +18,9 @@
     {
       "description": "Talos version used by talos/generate.sh; upgrading a node is a manual maintenance step",
       "customType": "regex",
-      "managerFilePatterns": ["/^talos/generate\\.sh$/"],
+      "managerFilePatterns": [
+        "/^talos/generate\\.sh$/"
+      ],
       "matchStrings": [
         "TALOS_VERSION=\"\\$\\{TALOS_VERSION:-v(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\\}\""
       ],
@@ -21,24 +28,118 @@
       "packageNameTemplate": "siderolabs/talos",
       "extractVersionTemplate": "^v(?<version>.*)$",
       "versioningTemplate": "semver"
+    },
+    {
+      "description": "Agent tool version pins in ansible/vars/tool_versions.yml",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^ansible/vars/tool_versions\\.yml$/"
+      ],
+      "matchStrings": [
+        "^agent_opencode_version:\\s*\"(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\""
+      ],
+      "depNameTemplate": "anomalyco/opencode",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "bws CLI pin",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^ansible/vars/tool_versions\\.yml$/"
+      ],
+      "matchStrings": [
+        "^agent_bws_version:\\s*\"(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\""
+      ],
+      "depNameTemplate": "bitwarden/sdk-sm",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^bws-v(?<version>.*)$",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "kubectl pin",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^ansible/vars/tool_versions\\.yml$/"
+      ],
+      "matchStrings": [
+        "^agent_kubectl_version:\\s*\"v(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\""
+      ],
+      "depNameTemplate": "kubernetes/kubernetes",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "talosctl pin",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^ansible/vars/tool_versions\\.yml$/"
+      ],
+      "matchStrings": [
+        "^agent_talosctl_version:\\s*\"v(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\""
+      ],
+      "depNameTemplate": "siderolabs/talos",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "argocd CLI pin",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^ansible/vars/tool_versions\\.yml$/"
+      ],
+      "matchStrings": [
+        "^agent_argocd_version:\\s*\"v(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\""
+      ],
+      "depNameTemplate": "argoproj/argo-cd",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.*)$",
+      "versioningTemplate": "semver"
+    },
+    {
+      "description": "discord.py bridge dependency pin",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^ansible/vars/tool_versions\\.yml$/"
+      ],
+      "matchStrings": [
+        "^agent_discord_py_version:\\s*\"(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\""
+      ],
+      "depNameTemplate": "discord.py",
+      "datasourceTemplate": "pypi",
+      "versioningTemplate": "pep440"
     }
   ],
   "packageRules": [
     {
       "description": "Automerge low-risk updates: PR -> merge -> Argo sync",
-      "matchUpdateTypes": ["digest", "pin", "patch", "minor"],
+      "matchUpdateTypes": [
+        "digest",
+        "pin",
+        "patch",
+        "minor"
+      ],
       "automerge": true,
       "rebaseWhen": "conflicted"
     },
     {
       "description": "Talos upgrades are applied manually with talosctl; never automerge",
-      "matchPackageNames": ["siderolabs/talos"],
-      "addLabels": ["talos"],
+      "matchPackageNames": [
+        "siderolabs/talos"
+      ],
+      "addLabels": [
+        "talos"
+      ],
       "automerge": false
     },
     {
       "description": "Major updates wait for a dashboard checkbox",
-      "matchUpdateTypes": ["major"],
+      "matchUpdateTypes": [
+        "major"
+      ],
       "dependencyDashboardApproval": true,
       "automerge": false
     }

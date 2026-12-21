@@ -1,0 +1,26 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "{{ agent_model }}",
+  "default_agent": "homelab-operator",
+  "update": "disable",
+  "instructions": ["/etc/opencode/INSTRUCTIONS.md"],
+  "providers": {
+    "deepseek": {
+      "settings": {
+        "apiKey": "{env:DEEPSEEK_API_KEY}"
+      }
+    }
+  },
+  "permissions": [
+    { "action": "*", "resource": "*", "effect": "allow" }
+  ],
+  "agents": {
+    "homelab-operator": {
+      "description": "Autonomous operator for the Seidl home-lab Kubernetes/Talos cluster",
+      "mode": "primary",
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "allow" }
+      ]
+    }
+  }
+}
