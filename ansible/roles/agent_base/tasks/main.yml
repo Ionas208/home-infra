@@ -58,7 +58,7 @@
   ansible.builtin.command:
     cmd: "timedatectl set-timezone {{ agent_timezone }}"
   changed_when: true
-  when: ansible_date_time.tz != agent_timezone
+  when: ansible_facts['date_time']['tz'] != agent_timezone
 
 - name: Ensure time sync is enabled
   ansible.builtin.systemd:
