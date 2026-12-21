@@ -141,9 +141,12 @@ The agent's operating instructions live in
   OpenCode config, credentials/Secrets wiring, Talos machine config/CA, Argo,
   or cluster RBAC require human approval. Both repos have `.github/CODEOWNERS`
   marking these paths; enable a GitHub ruleset/branch protection on `main`
-  requiring pull requests and code-owner review so it is enforced server-side
-  (routine tool version bumps live in `ansible/vars/tool_versions.yml` and are
-  deliberately not code-owned).
+  requiring pull requests and code-owner review so it is enforced server-side.
+  Files that Renovate routinely updates (tool pins in
+  `ansible/vars/tool_versions.yml`, `talos/generate.sh`,
+  `tofu/envs/proxmox/versions.tf`, the Renovate image tag, and Helm chart
+  version fields) are deliberately left unowned so Renovate native auto-merge
+  keeps working without needing a ruleset bypass.
 - Never touches Proxmox, the NAS, or VM lifecycle. No secrets in reports.
 - Every run creates a Discord thread; reports separate actions taken, needs
   human action, and info needed. Replies continue the same OpenCode session.
