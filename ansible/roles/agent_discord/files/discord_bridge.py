@@ -8,6 +8,7 @@ OpenCode session; replies are posted back into the thread.
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
 import os
@@ -29,7 +30,7 @@ BRIDGE_HOST = "127.0.0.1"
 BRIDGE_PORT = int(os.environ.get("BRIDGE_PORT", "4097"))
 STATE_FILE = Path(os.environ.get("BRIDGE_STATE_FILE", "/var/lib/agent-bridge/links.json"))
 
-SENSITIVE_ENV = ("DEEPSEEK_API_KEY", "DISCORD_BOT_TOKEN")
+SENSITIVE_ENV = ("DEEPSEEK_API_KEY", "DISCORD_BOT_TOKEN", "OPENCODE_SERVER_PASSWORD")
 SECRET_REPLACEMENTS = [os.environ[k] for k in SENSITIVE_ENV if os.environ.get(k)]
 
 intents = discord.Intents.default()
@@ -122,11 +123,19 @@ async def create_thread(title: str) -> discord.Thread:
     return thread
 
 
+def opencode_headers() -> dict[str, str]:
+    password = os.environ.get("OPENCODE_SERVER_PASSWORD")
+    if not password:
+        return {}
+    token = base64.b64encode(f"opencode:{password}".encode()).decode()
+    return {"Authorization": f"Basic {token}"}
+
+
 async def opencode_post(path: str, payload: dict | None = None, timeout: int = 60) -> dict:
     url = f"{OPENCODE_URL}{path}"
     to = aiohttp.ClientTimeout(total=timeout)
     async with aiohttp.ClientSession(timeout=to) as session:
-        async with session.post(url, json=payload or {}) as resp:
+        async with session.post(url, json=payload or {}, headers=opencode_headers()) as resp:
             body = await resp.text()
             if resp.status < 200 or resp.status >= 300:
                 raise RuntimeError(f"OpenCode {path} returned HTTP {resp.status}: {body[:300]}")
@@ -142,7 +151,7 @@ async def opencode_get(path: str, timeout: int = 60) -> dict:
     url = f"{OPENCODE_URL}{path}"
     to = aiohttp.ClientTimeout(total=timeout)
     async with aiohttp.ClientSession(timeout=to) as session:
-        async with session.get(url) as resp:
+        async with session.get(url, headers=opencode_headers()) as resp:
             body = await resp.text()
             if resp.status < 200 or resp.status >= 300:
                 raise RuntimeError(f"OpenCode {path} returned HTTP {resp.status}: {body[:300]}")

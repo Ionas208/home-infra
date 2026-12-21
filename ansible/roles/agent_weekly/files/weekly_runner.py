@@ -7,6 +7,7 @@ or OpenCode server is unavailable.
 """
 from __future__ import annotations
 
+import base64
 import datetime as dt
 import fcntl
 import json
@@ -22,7 +23,7 @@ OPENCODE_URL = os.environ.get("OPENCODE_URL", "http://127.0.0.1:4096").rstrip("/
 BRIDGE_URL = os.environ.get("BRIDGE_URL", "http://127.0.0.1:4097").rstrip("/")
 PROMPT_PATH = Path("/etc/agent/weekly-prompt.md")
 LOCK_PATH = Path("/var/lib/agent/weekly.lock")
-SENSITIVE = ("DEEPSEEK_API_KEY", "DISCORD_BOT_TOKEN")
+SENSITIVE = ("DEEPSEEK_API_KEY", "DISCORD_BOT_TOKEN", "OPENCODE_SERVER_PASSWORD")
 
 
 def redact(text: str) -> str:
@@ -34,9 +35,25 @@ def redact(text: str) -> str:
     return out
 
 
-def http_json(method: str, url: str, payload: dict | None = None, timeout: int = 60) -> dict:
+def opencode_auth_headers() -> dict[str, str]:
+    password = os.environ.get("OPENCODE_SERVER_PASSWORD")
+    if not password:
+        return {}
+    token = base64.b64encode(f"opencode:{password}".encode()).decode()
+    return {"Authorization": f"Basic {token}"}
+
+
+def http_json(
+    method: str,
+    url: str,
+    payload: dict | None = None,
+    timeout: int = 60,
+    auth: bool = False,
+) -> dict:
     data = json.dumps(payload).encode() if payload is not None else None
     headers = {"Content-Type": "application/json"} if data is not None else {}
+    if auth:
+        headers.update(opencode_auth_headers())
     request = urllib.request.Request(url, data=data, headers=headers, method=method)
     with urllib.request.urlopen(request, timeout=timeout) as response:
         body = response.read().decode()
@@ -61,7 +78,7 @@ def wait_for_bridge(seconds: int = 60) -> None:
 
 
 def preflight(model: str) -> None:
-    http_json("GET", f"{OPENCODE_URL}/api/info", timeout=10)
+    http_json("GET", f"{OPENCODE_URL}/api/info", timeout=10, auth=True)
     api_key = os.environ.get("DEEPSEEK_API_KEY")
     if not api_key:
         raise RuntimeError("DEEPSEEK_API_KEY is not set")
@@ -83,6 +100,7 @@ def create_session(title: str) -> str:
         f"{OPENCODE_URL}/api/session",
         {"title": title, "agent": "homelab-operator"},
         timeout=60,
+        auth=True,
     )
     data = result.get("data", result)
     session_id = data.get("id")
@@ -92,7 +110,7 @@ def create_session(title: str) -> str:
 
 
 def latest_assistant_text(session_id: str) -> str:
-    payload = http_json("GET", f"{OPENCODE_URL}/api/session/{session_id}/message", timeout=60)
+    payload = http_json("GET", f"{OPENCODE_URL}/api/session/{session_id}/message", timeout=60, auth=True)
     assistant = [m for m in payload.get("data", []) if m.get("type") == "assistant"]
     if not assistant:
         raise RuntimeError("OpenCode session has no assistant message")
@@ -140,8 +158,8 @@ def run() -> int:
             f"Autonomy mode: {mode}.\n"
             "Your final response is posted directly to the Discord thread as the weekly report.\n"
         )
-        http_json("POST", f"{OPENCODE_URL}/api/session/{session_id}/prompt", {"text": prompt}, timeout=60)
-        http_json("POST", f"{OPENCODE_URL}/api/experimental/session/{session_id}/wait", {}, timeout=14400)
+        http_json("POST", f"{OPENCODE_URL}/api/session/{session_id}/prompt", {"text": prompt}, timeout=60, auth=True)
+        http_json("POST", f"{OPENCODE_URL}/api/experimental/session/{session_id}/wait", {}, timeout=14400, auth=True)
         report = latest_assistant_text(session_id)
         bridge_post(f"/threads/{thread_id}/messages", {"content": report}, timeout=60)
         return 0

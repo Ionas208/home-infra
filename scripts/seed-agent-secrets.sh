@@ -46,6 +46,14 @@ if ((${#missing[@]})); then
   exit 1
 fi
 
+if [[ -z "${secret_ids[OPENCODE_SERVER_PASSWORD]:-}" ]]; then
+  generated="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=')"
+  id="$(bws secret create OPENCODE_SERVER_PASSWORD "$generated" "$PROJECT_ID" --output json | jq -r '.id')"
+  unset generated
+  secret_ids[OPENCODE_SERVER_PASSWORD]="$id"
+  echo "created OPENCODE_SERVER_PASSWORD"
+fi
+
 bws_put() { # key file
   local key="$1" file="$2" value id
   value="$(cat "$file")"

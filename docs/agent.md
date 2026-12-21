@@ -38,6 +38,7 @@ Project ID: `0c92ea26-3d60-43a2-a4e4-b4ef00b583a3`.
 | `AGENT_GITHUB_APP_PRIVATE_KEY` | Private key of GitHub App `Ionas208-Agent` (App ID `6328407`, installation `195661611`) |
 | `DEEPSEEK_AGENT_API_KEY` | DeepSeek API key, mapped to `DEEPSEEK_API_KEY` in services |
 | `DISCORD_BOT_SECRET` | Discord bot token, mapped to `DISCORD_BOT_TOKEN` |
+| `OPENCODE_SERVER_PASSWORD` | Shared password for the OpenCode server API/remote clients (`opencode` basic-auth user); used by the runner/bridge too |
 | `TAILSCALE_AGENT_KEY` | Reusable, non-ephemeral Tailscale auth key tagged `tag:agent` |
 | `TALOS_CA`, `TALOS_AGENT_CRT`, `TALOS_AGENT_KEY` | Agent Talos client cert (10y) |
 | `TALOS_ADMIN_CRT`, `TALOS_ADMIN_KEY` | Break-glass/local admin cert (10y) |
