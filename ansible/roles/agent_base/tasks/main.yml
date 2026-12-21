@@ -25,6 +25,11 @@
       - unattended-upgrades
     state: present
 
+- name: Create agent group
+  ansible.builtin.group:
+    name: agent
+    state: present
+
 - name: Create agent system user
   ansible.builtin.user:
     name: agent
