@@ -8,6 +8,7 @@
   "prHourlyLimit": 2,
   "prConcurrentLimit": 5,
   "platformAutomerge": false,
+  "internalChecksAsSuccess": true,
   "customManagers": [
     {
       "description": "Talos version used by talos/generate.sh; upgrading a node is a manual maintenance step",
@@ -33,6 +34,12 @@
       "description": "Automerge low-risk updates: PR -> merge -> Argo sync",
       "matchUpdateTypes": ["digest", "pin", "patch"],
       "automerge": true
+    },
+    {
+      "description": "Major updates wait for a dashboard checkbox",
+      "matchUpdateTypes": ["major"],
+      "dependencyDashboardApproval": true,
+      "automerge": false
     }
   ]
 }
