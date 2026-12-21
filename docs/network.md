@@ -62,8 +62,9 @@ below the MetalLB pool, and the agent is above it, so they cannot collide.
 ## QNAP
 
 - Address `192.168.178.254` (`.254`).
-- `/k8s` exported to `192.168.178.239`, `/k8s-backups` to `192.168.178.249`;
-  NFSv4.1, no root squash, explicit clients only.
+- `/k8s` exported to `192.168.178.239`; `/k8s-backups` exported to
+  `192.168.178.249` (Proxmox) and `192.168.178.239` (Kubernetes Postgres
+  dumps); NFSv4.1, no root squash, explicit clients only.
 - 1x 2.5GbE and 1x 1GbE. Use 2.5GbE if the switch and Proxmox NIC support it;
   otherwise 1GbE is fine for media and backups.
 - NFSv4.1 exports to explicit node/Proxmox IPs only.

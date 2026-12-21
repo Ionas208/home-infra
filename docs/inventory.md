@@ -95,7 +95,7 @@ the VM down uncleanly.
 | Volume | Share | Size | Purpose |
 |---|---|---|---|
 | `k8s` | `/k8s` | 256 GB thick, ~20% snapshot reserve | dynamic PVCs, shared data |
-| `k8s-backups` | `/k8s-backups` | 512 GB thick, no snapshots | Proxmox, etcd, restic |
+| `k8s-backups` | `/k8s-backups` | 512 GB thick, no snapshots | Proxmox, etcd, restic, Postgres dumps |
 
 Media and ISOs are not created yet; add them as further volumes when needed.
 Leave 10-20% of the pool free for snapshots and growth.

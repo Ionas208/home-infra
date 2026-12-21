@@ -258,7 +258,7 @@ exports and the backup jobs.
 | Share | Export | Allowed client |
 |---|---|---|
 | `k8s` | `192.168.178.254:/k8s` | `192.168.178.239` |
-| `k8s-backups` | `192.168.178.254:/k8s-backups` | `192.168.178.249` |
+| `k8s-backups` | `192.168.178.254:/k8s-backups` | `192.168.178.249`, `192.168.178.239` |
 
 Both use NFSv4.1 with no root squash.
 
@@ -269,6 +269,7 @@ Cluster side, both managed by Argo (`clusters/home/platform/local-path.yaml` and
 |---|---|---|---|
 | `local-path` | yes | node disk, `/var/local-path-provisioner` | Delete |
 | `nfs-qnap` | no | `192.168.178.254:/k8s`, NFSv4.1 | Retain |
+| `nfs-qnap-backups` | no | `192.168.178.254:/k8s-backups/postgres`, NFSv4.1 (static PV `pg-backups`) | Retain |
 
 `local-path` stays the default on purpose: making NFS the default would tie
 every pod to the NAS and hang mounts whenever it is unreachable.
@@ -309,6 +310,8 @@ Remaining:
 2. HBS 3 offsite copy to Backblaze B2 or Cloudflare R2, with client-side
    encryption.
 3. PVC backups (restic or K8up) once `nfs-qnap` is in place.
+4. Postgres logical dumps: cluster CronJob `postgres/pg-backup` writes daily
+   `pg_dump -Fc` files to `/k8s-backups/postgres/<app>/` (14-day retention).
 
 ## 8. Adding capacity later
 

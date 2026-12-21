@@ -234,12 +234,12 @@ write as root, so do not widen it.
 | Share | Export | Allowed client | Use |
 |-------|--------|----------------|-----|
 | `k8s` | `192.168.178.254:/k8s` | `192.168.178.239` | Kubernetes PVCs |
-| `k8s-backups` | `192.168.178.254:/k8s-backups` | `192.168.178.249` | VM and etcd backups |
+| `k8s-backups` | `192.168.178.254:/k8s-backups` | `192.168.178.249`, `192.168.178.239` | VM/etcd backups and Kubernetes Postgres dumps |
 
 | Volume | Size | Snapshots | Purpose |
 |--------|------|-----------|---------|
 | `k8s` | 256 GB thick | ~20% reserve, hourly keep 24, daily keep 14 | live PVC data |
-| `k8s-backups` | 512 GB thick | none | backups |
+| `k8s-backups` | 512 GB thick | none | backups; `/k8s-backups/postgres` holds cluster `pg_dump` files |
 
 Snapshots are not a backup: they share the array with the data they protect.
 RAID 5 covers one disk failure only, so both an offsite copy and a restore test
