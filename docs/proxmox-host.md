@@ -103,9 +103,9 @@ installer image.
 | Item | Value |
 |------|-------|
 | Schematic ID | `1b03b1684045f858942e25dda57c45df1fb8ce3479a790e041395905171a72db` |
-| ISO | `https://factory.talos.dev/image/<schematic-id>/v1.14.4/metal-amd64.iso` |
-| Installer | `factory.talos.dev/metal-installer/<schematic-id>:v1.14.4` |
-| Local name | `talos-v1.14.4-nfs-amd64.iso` |
+| ISO | `https://factory.talos.dev/image/<schematic-id>/v1.14.8/metal-amd64.iso` |
+| Installer | `factory.talos.dev/metal-installer/<schematic-id>:v1.14.8` |
+| Local name | `talos-v1.14.8-nfs-amd64.iso` |
 
 Download it directly on the Proxmox host and place it in the `local` ISO storage
 with the name expected by `terraform.tfvars`:
@@ -114,17 +114,17 @@ with the name expected by `terraform.tfvars`:
 cd /var/lib/vz/template/iso
 
 SCHEMATIC=1b03b1684045f858942e25dda57c45df1fb8ce3479a790e041395905171a72db
-curl -fL --retry 3 -o talos-v1.14.4-nfs-amd64.iso \
-  "https://factory.talos.dev/image/${SCHEMATIC}/v1.14.4/metal-amd64.iso"
+curl -fL --retry 3 -o talos-v1.14.8-nfs-amd64.iso \
+  "https://factory.talos.dev/image/${SCHEMATIC}/v1.14.8/metal-amd64.iso"
 
-file talos-v1.14.4-nfs-amd64.iso    # ISO 9660 ... 'TALOS_V1_14_4'
+file talos-v1.14.8-nfs-amd64.iso    # ISO 9660 ... 'TALOS_V1_14_8'
 pvesm list local --content iso
 ```
 
 Expected volume:
 
 ```text
-local:iso/talos-v1.14.4-nfs-amd64.iso
+local:iso/talos-v1.14.8-nfs-amd64.iso
 ```
 
 This matches `iso_file` in `tofu/envs/proxmox/terraform.tfvars`.
@@ -143,7 +143,7 @@ plain `ghcr.io` installer image: that reverts the extensions.
 
 ```bash
 talosctl --nodes 192.168.178.239 upgrade \
-  --image "factory.talos.dev/metal-installer/${SCHEMATIC}:v1.14.4" \
+  --image "factory.talos.dev/metal-installer/${SCHEMATIC}:v1.14.8" \
   --preserve=true
 ```
 

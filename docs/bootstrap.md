@@ -15,7 +15,7 @@ Argo CD then reconciles `home-gitops`.
   `Datastore.AllocateTemplate` and `Sys.Modify` for cloud image downloads),
   exported as `PROXMOX_VE_API_TOKEN`
 - Talos Image Factory ISO present in Proxmox `local` ISO storage
-  (`talos-v1.14.4-nfs-amd64.iso`; see [`proxmox-host.md`](proxmox-host.md) §4)
+  (`talos-v1.14.8-nfs-amd64.iso`; see [`proxmox-host.md`](proxmox-host.md) §4)
 - QNAP at `192.168.178.254` with the `k8s` and `k8s-backups` NFS exports (see
   [`proxmox-host.md`](proxmox-host.md) §7; needed for backups and the Kubernetes
   NFS storage class)
@@ -62,7 +62,7 @@ Expected VMs:
 
 | Name | Role | vCPU | RAM | Disk | Address | OS |
 |---|---|---|---|---|---|---|
-| `talos-cp-1` | control plane + workloads | 6 | 9 GB | 100 GB | `192.168.178.239` | Talos v1.14.4 |
+| `talos-cp-1` | control plane + workloads | 6 | 9 GB | 100 GB | `192.168.178.239` | Talos v1.14.8 |
 | `agent` | opencode agent | 2 | 3 GB | 20 GB | `192.168.178.250` | Debian 13 |
 
 On a fresh state, `tofu plan` shows the Debian image download, the agent VM

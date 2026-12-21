@@ -62,10 +62,10 @@ uses `.250`, above the pool and below the QNAP at `.254`.
 
 | Name | Role | vCPU | RAM | Disk | Address | OS |
 |---|---|---|---|---|---|---|
-| `talos-cp-1` | control plane + workloads | 6 | 9 GB | 100 GB | `192.168.178.239` | Talos v1.14.4 |
+| `talos-cp-1` | control plane + workloads | 6 | 9 GB | 100 GB | `192.168.178.239` | Talos v1.14.8 |
 | `agent` | opencode agent | 2 | 3 GB | 20 GB | `192.168.178.250` | Debian 13 |
-| `talos-worker-1` | optional future worker | 2 | 6 GB | 40 GB | `192.168.178.241` | Talos v1.14.4 |
-| `talos-worker-2` | optional future worker | 2 | 6 GB | 40 GB | `192.168.178.242` | Talos v1.14.4 |
+| `talos-worker-1` | optional future worker | 2 | 6 GB | 40 GB | `192.168.178.241` | Talos v1.14.8 |
+| `talos-worker-2` | optional future worker | 2 | 6 GB | 40 GB | `192.168.178.242` | Talos v1.14.8 |
 
 The Talos nodes boot an Image Factory build, not the upstream release ISO. The
 schematic in `talos/schematic.yaml` adds `siderolabs/nfs-utils` for the NFS
