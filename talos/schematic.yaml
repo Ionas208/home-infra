@@ -7,9 +7,9 @@
 #   1b03b1684045f858942e25dda57c45df1fb8ce3479a790e041395905171a72db
 #
 # Installer image:
-#   factory.talos.dev/metal-installer/1b03b1684045f858942e25dda57c45df1fb8ce3479a790e041395905171a72db:v1.14.4
+#   factory.talos.dev/metal-installer/1b03b1684045f858942e25dda57c45df1fb8ce3479a790e041395905171a72db:v1.14.8
 # ISO:
-#   https://factory.talos.dev/image/1b03b1684045f858942e25dda57c45df1fb8ce3479a790e041395905171a72db/v1.14.4/metal-amd64.iso
+#   https://factory.talos.dev/image/1b03b1684045f858942e25dda57c45df1fb8ce3479a790e041395905171a72db/v1.14.8/metal-amd64.iso
 #
 # Regenerate the ID after editing:
 #   curl -sX POST --data-binary @talos/schematic.yaml \

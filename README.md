@@ -13,7 +13,7 @@ kubeconfigs, API tokens, private keys, or unencrypted Ansible secrets.
 - one Proxmox VE 9.2.2 host (i5-9400T, 16 GB RAM, 256 GB SSD) at `192.168.178.249`, FQDN `proxmox.fujitsu`
 - `talos-cp-1` (VM 101), managed by OpenTofu, runs the control plane and all workloads
 - `agent` (VM 102), Debian 13 genericcloud, independent opencode agent VM at `192.168.178.250`
-- Talos v1.14.4, Kubernetes v1.37.1
+- Talos v1.14.8, Kubernetes v1.37.1
 - single-member etcd; the control plane is untainted and schedulable
 - the old three-node host is retired but kept intact and can be powered on later
 - Argo CD is not installed yet
