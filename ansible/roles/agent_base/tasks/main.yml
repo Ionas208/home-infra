@@ -55,11 +55,17 @@
     - { path: /var/lib/agent-bridge, owner: agent, group: agent, mode: "0750" }
     - { path: /home/agent/work, owner: agent, group: agent, mode: "0750" }
 
+- name: Read current timezone
+  ansible.builtin.command:
+    cmd: timedatectl show -p Timezone --value
+  register: agent_timezone_current
+  changed_when: false
+
 - name: Set timezone
   ansible.builtin.command:
     cmd: "timedatectl set-timezone {{ agent_timezone }}"
   changed_when: true
-  when: ansible_facts['date_time']['tz'] != agent_timezone
+  when: agent_timezone_current.stdout | trim != agent_timezone
 
 - name: Ensure time sync is enabled
   ansible.builtin.systemd:
