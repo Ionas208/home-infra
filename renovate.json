@@ -1,0 +1,38 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", ":dependencyDashboard"],
+  "timezone": "Europe/Berlin",
+  "labels": ["renovate"],
+  "minimumReleaseAge": "3 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "prHourlyLimit": 2,
+  "prConcurrentLimit": 5,
+  "platformAutomerge": false,
+  "customManagers": [
+    {
+      "description": "Talos version used by talos/generate.sh; upgrading a node is a manual maintenance step",
+      "customType": "regex",
+      "managerFilePatterns": ["/^talos/generate\\.sh$/"],
+      "matchStrings": [
+        "TALOS_VERSION=\"\\$\\{TALOS_VERSION:-v(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\\}\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "packageNameTemplate": "siderolabs/talos",
+      "extractVersionTemplate": "^v(?<version>.*)$",
+      "versioningTemplate": "semver"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Talos upgrades are applied manually with talosctl; never automerge",
+      "matchPackageNames": ["siderolabs/talos"],
+      "addLabels": ["talos"],
+      "automerge": false
+    },
+    {
+      "description": "Automerge low-risk updates: PR -> merge -> Argo sync",
+      "matchUpdateTypes": ["digest", "pin", "patch"],
+      "automerge": true
+    }
+  ]
+}
